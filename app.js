@@ -10,6 +10,7 @@
   let score = 0;        // 正解数
   let missed = [];      // 今回間違えた問題
   let answered = false; // 回答済みかどうか
+  let currentOrder = []; // 現在の問題で表示している選択肢の並び（元のインデックス）
 
   // ---------- 保存 ----------
   function loadWrongIds() {
@@ -88,12 +89,15 @@
     $("#qCategory").textContent = q.category;
     $("#qText").textContent = q.q;
 
+    // 選択肢の表示順をランダムにする（正解が常にAになるのを防ぐ）
+    currentOrder = shuffle(q.choices.map((_, i) => i));
+
     const box = $("#choices");
     box.innerHTML = "";
-    q.choices.forEach((text, i) => {
+    currentOrder.forEach((originalIndex, i) => {
       const btn = document.createElement("button");
       btn.className = "choice";
-      btn.textContent = `${String.fromCharCode(65 + i)}. ${text}`;
+      btn.textContent = `${String.fromCharCode(65 + i)}. ${q.choices[originalIndex]}`;
       btn.addEventListener("click", () => answer(i));
       box.appendChild(btn);
     });
@@ -108,14 +112,16 @@
     answered = true;
 
     const q = deck[index];
+    // 表示上の正解位置（シャッフル後）
+    const correctPos = currentOrder.indexOf(q.answer);
     const buttons = document.querySelectorAll("#choices .choice");
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.answer) b.classList.add("correct");
+      if (i === correctPos) b.classList.add("correct");
       else if (i === choiceIndex) b.classList.add("wrong");
     });
 
-    const isCorrect = choiceIndex === q.answer;
+    const isCorrect = choiceIndex === correctPos;
     if (isCorrect) {
       score++;
       wrongIds = wrongIds.filter((id) => id !== q.id);

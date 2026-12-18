@@ -1,6 +1,6 @@
 // オフライン利用のためのService Worker（アプリ本体のファイルをキャッシュします）
 // 問題データや画面を更新したときは CACHE_NAME の版数を上げてください。
-const CACHE_NAME = "ai-study-v2";
+const CACHE_NAME = "ai-study-v3";
 const ASSETS = [
   "./",
   "./index.html",
