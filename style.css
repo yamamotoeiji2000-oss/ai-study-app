@@ -1,0 +1,73 @@
+:root {
+  --bg: #f4f6fb; --card: #fff; --text: #1f2937; --muted: #6b7280;
+  --primary: #2563eb; --ok: #16a34a; --ng: #dc2626; --border: #e5e7eb;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", "Meiryo", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.7;
+  padding-bottom: calc(24px + var(--safe-bottom));
+  overscroll-behavior-y: none;
+}
+header {
+  background: var(--primary); color: #fff; font-weight: bold; font-size: 1.1rem;
+  padding: calc(14px + var(--safe-top)) 20px 14px;
+  position: sticky; top: 0; z-index: 10;
+}
+main { max-width: 720px; margin: 20px auto; padding: 0 14px; }
+.card {
+  background: var(--card); border-radius: 14px; padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px;
+}
+.hidden { display: none !important; }
+h2 { margin: 0 0 12px; font-size: 1.2rem; }
+label { display: block; margin: 12px 0 6px; font-weight: bold; font-size: .95rem; }
+select, button { font: inherit; }
+select {
+  width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fff; font-size: 1rem; appearance: auto;
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.row > button { flex: 1 1 140px; }
+button {
+  border: none; border-radius: 10px; padding: 13px 18px; cursor: pointer;
+  background: var(--primary); color: #fff; font-weight: bold; font-size: 1rem;
+  min-height: 48px; touch-action: manipulation;
+}
+button.secondary { background: #e5e7eb; color: var(--text); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.meta { color: var(--muted); font-size: .9rem; }
+.progress { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 8px 0 16px; }
+.progress > div { height: 100%; background: var(--primary); width: 0; transition: width .3s; }
+.question { font-size: 1.08rem; font-weight: bold; margin: 8px 0 16px; white-space: pre-wrap; word-break: break-word; }
+.choice {
+  display: block; width: 100%; text-align: left; margin-bottom: 10px; padding: 14px 14px;
+  background: #fff; color: var(--text); border: 1px solid var(--border); font-weight: normal;
+  font-size: 1rem; line-height: 1.5; white-space: normal;
+}
+.choice:active:not(:disabled) { background: #eff6ff; }
+.choice.correct { border-color: var(--ok); background: #f0fdf4; }
+.choice.wrong { border-color: var(--ng); background: #fef2f2; }
+.feedback { margin-top: 12px; padding: 14px; border-radius: 10px; background: #f9fafb; border: 1px solid var(--border); white-space: pre-wrap; }
+.feedback.ok { border-color: var(--ok); }
+.feedback.ng { border-color: var(--ng); }
+.big { font-size: 2.4rem; font-weight: bold; text-align: center; color: var(--primary); margin: 8px 0; }
+.missed { margin-top: 12px; }
+.missed li { margin-bottom: 12px; }
+.tag { display: inline-block; font-size: .78rem; background: #e0e7ff; color: #3730a3; padding: 2px 10px; border-radius: 999px; margin-bottom: 6px; }
+
+/* 小さい画面（スマホ）向け */
+@media (max-width: 480px) {
+  main { margin: 12px auto; padding: 0 10px; }
+  .card { padding: 16px; border-radius: 12px; }
+  .big { font-size: 2rem; }
+  .row > button { flex: 1 1 100%; }
+}
+
+/* ホーム画面に追加して起動したとき（standalone）は上部の余白を調整 */
+@media (display-mode: standalone) {
+  header { padding-top: calc(16px + var(--safe-top)); }
+}

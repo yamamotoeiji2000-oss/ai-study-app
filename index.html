@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI資格 学習アプリ</title>
+<meta name="description" content="AI資格の学習を、クイズ形式で手軽に。">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AI資格">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>AI資格 学習アプリ</header>
+<main>
+
+  <!-- ホーム画面 -->
+  <section id="home" class="card">
+    <h2>学習モード</h2>
+    <label for="category">分野</label>
+    <select id="category"></select>
+
+    <label for="count">出題数</label>
+    <select id="count">
+      <option value="5">5問</option>
+      <option value="10" selected>10問</option>
+      <option value="20">20問</option>
+      <option value="0">すべて</option>
+    </select>
+
+    <div class="row">
+      <button id="start">スタート</button>
+      <button id="review" class="secondary">苦手問題を復習</button>
+    </div>
+    <p class="meta" id="wrongInfo"></p>
+    <div class="row">
+      <button id="reset" class="secondary">苦手記録をリセット</button>
+    </div>
+  </section>
+
+  <!-- クイズ画面 -->
+  <section id="quiz" class="card hidden">
+    <div class="meta" id="progressText"></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <span class="tag" id="qCategory"></span>
+    <div class="question" id="qText"></div>
+    <div id="choices"></div>
+    <div id="feedback" class="feedback hidden"></div>
+    <div class="row">
+      <button id="next" class="hidden">次へ</button>
+      <button id="quit" class="secondary">中断してホームへ</button>
+    </div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="result" class="card hidden">
+    <h2>結果</h2>
+    <div class="big" id="scoreText"></div>
+    <p class="meta" id="scoreDetail"></p>
+    <div id="missedArea" class="missed"></div>
+    <div class="row">
+      <button id="retry">ホームへ戻る</button>
+      <button id="retryWrong" class="secondary">間違えた問題をもう一度</button>
+    </div>
+  </section>
+
+</main>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+<script>
+  // Service Worker を登録（オフライン利用・ホーム画面アプリとして動作させるため）
+  // file:// で開いた場合や Service Worker 非対応の環境では登録せず、アプリ本体はそのまま動作させる
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch((err) => {
+        console.info("Service Worker は登録されませんでした（アプリ本体は通常どおり動作します）:", err.message);
+      });
+    });
+  }
+</script>
+</body>
+</html>
