@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="危険物取扱者 乙種第4類の一問一答。分野別・ランダム・間違えた問題の復習に対応。非公式の学習教材です。">
+<title>危険物取扱者 乙4 一問一答</title>
+<style>
+  :root { --main:#b3261e; --ink:#1d1d1f; --sub:#5f6368; --line:#d0d4da; --ok:#1e7b34; --ng:#b3261e; --bg:#f7f7f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  header { background:var(--main); color:#fff; padding:14px 16px; }
+  header h1 { margin:0; font-size:18px; }
+  header a { color:#fff; font-size:13px; opacity:.9; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .btn { display:block; width:100%; text-align:left; font:inherit; font-size:16px; padding:14px 16px; margin:8px 0; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); cursor:pointer; }
+  .btn:hover { border-color:var(--main); }
+  .btn:disabled { cursor:default; }
+  .btn.primary { background:var(--main); border-color:var(--main); color:#fff; text-align:center; font-weight:600; }
+  .btn.ok { border-color:var(--ok); background:#e8f5ea; }
+  .btn.ng { border-color:var(--ng); background:#fdecea; }
+  .muted { color:var(--sub); font-size:13px; }
+  .meta { display:flex; justify-content:space-between; color:var(--sub); font-size:13px; margin-bottom:8px; }
+  .q { font-size:17px; font-weight:600; margin:6px 0 10px; }
+  .explain { background:#fff8e1; border-left:4px solid #f0b400; padding:10px 12px; border-radius:6px; margin-top:12px; font-size:15px; }
+  .bar { height:6px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:10px; }
+  .bar > div { height:100%; background:var(--main); }
+  select { width:100%; font:inherit; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--line); background:#fff; margin-top:6px; }
+  h2 { font-size:16px; margin:4px 0 8px; }
+  ul.wrong { padding-left:18px; margin:6px 0; font-size:14px; }
+  footer { max-width:640px; margin:0 auto; padding:16px; color:var(--sub); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>危険物取扱者 乙種第4類 一問一答</h1>
+</header>
+<main id="app"></main>
+<footer>
+  非公式の学習教材です。試験の公式な問題・解答ではありません。最新の法令・試験情報は、総務省消防庁や一般財団法人消防試験研究センターの公開情報で確認してください。
+</footer>
+
+<script src="../questions.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var WRONG_KEY = "otsu4-wrong-v1";
+  var app = document.getElementById("app");
+  var state = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function loadWrong() {
+    try { return JSON.parse(localStorage.getItem(WRONG_KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function saveWrong(list) {
+    try { localStorage.setItem(WRONG_KEY, JSON.stringify(list)); } catch (e) { /* 保存できない環境では無視 */ }
+  }
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function categories() {
+    var seen = [];
+    QUESTIONS.forEach(function (q) { if (seen.indexOf(q.category) < 0) seen.push(q.category); });
+    return seen;
+  }
+
+  function home() {
+    state = null;
+    var wrong = loadWrong();
+    var cats = categories();
+    var catOptions = cats.map(function (c) {
+      var n = QUESTIONS.filter(function (q) { return q.category === c; }).length;
+      return '<option value="' + esc(c) + '">' + esc(c) + "（" + n + "問）</option>";
+    }).join("");
+
+    app.innerHTML =
+      '<div class="card">' +
+        '<h2>学習を始める</h2>' +
+        '<p class="muted">全' + QUESTIONS.length + '問を収録しています。</p>' +
+        '<button class="btn primary" data-act="random">ランダムに10問</button>' +
+        '<button class="btn" data-act="all">全問を順番に解く</button>' +
+        '<button class="btn" data-act="wrong">間違えた問題だけ（' + wrong.length + '問）</button>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h2>分野別に解く</h2>' +
+        '<select id="cat">' + catOptions + '</select>' +
+        '<button class="btn primary" data-act="category" style="margin-top:10px">この分野を解く</button>' +
+      '</div>' +
+      '<div class="card muted">' +
+        '<p>解答するたびに結果を記録し、間違えた問題を後から復習できます。記録はこの端末のブラウザにだけ保存されます。</p>' +
+        '<p><button class="btn" data-act="reset" style="margin:0;padding:8px 12px;width:auto;font-size:14px">間違えた問題の記録を消す</button></p>' +
+      '</div>';
+  }
+
+  function start(list, title) {
+    if (!list.length) {
+      app.innerHTML = '<div class="card"><p>該当する問題がありません。</p><button class="btn primary" data-act="home">ホームへ</button></div>';
+      return;
+    }
+    state = { title: title, list: list, i: 0, correct: 0, answered: false, results: [] };
+    render();
+  }
+
+  function render() {
+    var q = state.list[state.i];
+    var total = state.list.length;
+    var pct = Math.round((state.i / total) * 100);
+    var choices = q.choices.map(function (c, idx) {
+      var cls = "btn";
+      if (state.answered) {
+        if (idx === q.answer) cls += " ok";
+        else if (idx === state.chosen) cls += " ng";
+      }
+      return '<button class="' + cls + '" data-act="answer" data-idx="' + idx + '"' + (state.answered ? " disabled" : "") + ">" +
+        esc(["ア", "イ", "ウ", "エ"][idx] || "") + "．" + esc(c) + "</button>";
+    }).join("");
+
+    var feedback = "";
+    if (state.answered) {
+      var ok = state.chosen === q.answer;
+      feedback =
+        '<div class="explain"><strong>' + (ok ? "正解です。" : "不正解です。正解は「" + esc(q.choices[q.answer]) + "」です。") + "</strong><br>" +
+        esc(q.explain) + "</div>" +
+        '<button class="btn primary" data-act="next" style="margin-top:12px">' + (state.i + 1 < total ? "次の問題へ" : "結果を見る") + "</button>";
+    }
+
+    app.innerHTML =
+      '<div class="card">' +
+        '<div class="meta"><span>' + esc(state.title) + "</span><span>" + (state.i + 1) + " / " + total + "</span></div>" +
+        '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="muted">' + esc(q.category) + "</div>" +
+        '<p class="q">問' + q.id + "．" + esc(q.q) + "</p>" +
+        choices +
+        feedback +
+      "</div>" +
+      '<p style="text-align:center"><button class="btn" data-act="home" style="display:inline-block;width:auto;font-size:14px">やめてホームへ</button></p>';
+  }
+
+  function answer(idx) {
+    if (!state || state.answered) return;
+    var q = state.list[state.i];
+    state.answered = true;
+    state.chosen = idx;
+    var ok = idx === q.answer;
+    if (ok) state.correct++;
+
+    var wrong = loadWrong();
+    var pos = wrong.indexOf(q.id);
+    if (ok && pos >= 0) wrong.splice(pos, 1);
+    if (!ok && pos < 0) wrong.push(q.id);
+    saveWrong(wrong);
+
+    state.results.push({ id: q.id, ok: ok });
+    render();
+  }
+
+  function next() {
+    if (!state) return;
+    state.i++;
+    state.answered = false;
+    state.chosen = null;
+    if (state.i >= state.list.length) { finish(); return; }
+    render();
+  }
+
+  function finish() {
+    var total = state.list.length;
+    var wrongQs = state.results
+      .filter(function (r) { return !r.ok; })
+      .map(function (r) { return QUESTIONS.filter(function (q) { return q.id === r.id; })[0]; });
+    var list = wrongQs.length
+      ? '<h2>間違えた問題</h2><ul class="wrong">' + wrongQs.map(function (q) {
+          return "<li>問" + q.id + "．" + esc(q.q) + "</li>";
+        }).join("") + "</ul>"
+      : '<p>すべて正解です。</p>';
+    var title = state.title;
+    app.innerHTML =
+      '<div class="card">' +
+        "<h2>結果</h2>" +
+        '<p style="font-size:28px;margin:6px 0"><strong>' + state.correct + " / " + total + "</strong></p>" +
+        '<p class="muted">' + esc(title) + "</p>" +
+        list +
+        '<button class="btn primary" data-act="retry" style="margin-top:12px">同じ条件でもう一度</button>' +
+        '<button class="btn" data-act="home">ホームへ</button>' +
+      "</div>";
+    state.finished = true;
+  }
+
+  function pickRandom(n) {
+    return shuffle(QUESTIONS).slice(0, n);
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var act = b.getAttribute("data-act");
+    if (act === "home") home();
+    else if (act === "random") start(pickRandom(10), "ランダム10問");
+    else if (act === "all") start(QUESTIONS.slice(), "全問順番");
+    else if (act === "wrong") {
+      var w = loadWrong();
+      start(QUESTIONS.filter(function (q) { return w.indexOf(q.id) >= 0; }), "間違えた問題");
+    }
+    else if (act === "category") {
+      var c = document.getElementById("cat").value;
+      start(QUESTIONS.filter(function (q) { return q.category === c; }), c);
+    }
+    else if (act === "answer") answer(parseInt(b.getAttribute("data-idx"), 10));
+    else if (act === "next") next();
+    else if (act === "retry") {
+      var t = state ? state.title : "";
+      if (t === "ランダム10問") start(pickRandom(10), t);
+      else if (t === "全問順番") start(QUESTIONS.slice(), t);
+      else if (t === "間違えた問題") {
+        var w2 = loadWrong();
+        start(QUESTIONS.filter(function (q) { return w2.indexOf(q.id) >= 0; }), t);
+      }
+      else {
+        start(QUESTIONS.filter(function (q) { return q.category === t; }), t);
+      }
+    }
+    else if (act === "reset") {
+      if (window.confirm("間違えた問題の記録を消しますか？")) { saveWrong([]); home(); }
+    }
+  });
+
+  home();
+})();
+</script>
+</body>
+</html>
