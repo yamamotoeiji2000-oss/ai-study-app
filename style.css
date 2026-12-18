@@ -59,6 +59,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .missed li { margin-bottom: 12px; }
 .tag { display: inline-block; font-size: .78rem; background: #e0e7ff; color: #3730a3; padding: 2px 10px; border-radius: 999px; margin-bottom: 6px; }
 
+/* レーダーチャート */
+.radar { display: block; width: 100%; max-width: 400px; height: auto; margin: 0 auto; }
+.radar text { font-family: inherit; }
+.stat-list { list-style: none; padding: 0; margin: 12px 0 0; font-size: .92rem; }
+.stat-list li { padding: 6px 0; border-bottom: 1px solid var(--border); }
+
 /* 小さい画面（スマホ）向け */
 @media (max-width: 480px) {
   main { margin: 12px auto; padding: 0 10px; }

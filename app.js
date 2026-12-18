@@ -2,9 +2,12 @@
   "use strict";
 
   const WRONG_KEY = "aiStudyApp.wrongIds.v1";
+  const STATS_KEY = "aiStudyApp.categoryStats.v1";
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const $ = (sel) => document.querySelector(sel);
 
   let wrongIds = loadWrongIds();
+  let stats = loadStats(); // 分野ごとの回答数と正解数 { 分野名: { asked, correct } }
   let deck = [];        // 今回出題する問題
   let index = 0;        // 現在の問題番号
   let score = 0;        // 正解数
@@ -22,6 +25,16 @@
   }
   function saveWrongIds() {
     localStorage.setItem(WRONG_KEY, JSON.stringify(wrongIds));
+  }
+  function loadStats() {
+    try {
+      return JSON.parse(localStorage.getItem(STATS_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveStats() {
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
   }
 
   // ---------- 画面切り替え ----------
@@ -58,6 +71,81 @@
         ? `苦手問題：${valid.length}問`
         : "苦手問題はまだありません。";
     $("#review").disabled = valid.length === 0;
+    drawRadar();
+  }
+
+  // ---------- 分野別の正答率（レーダーチャート） ----------
+  function drawRadar() {
+    const cats = [...new Set(QUESTIONS.map((q) => q.category))];
+    const n = cats.length;
+    const cx = 200, cy = 190, R = 100;
+    const pt = (i, r) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+    };
+    const el = (name, attrs, text) => {
+      const e = document.createElementNS(SVG_NS, name);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      if (text !== undefined) e.textContent = text;
+      return e;
+    };
+
+    const svg = el("svg", { viewBox: "0 0 400 380", class: "radar", role: "img",
+      "aria-label": "分野別の正答率のレーダーチャート" });
+
+    // 目盛り線（25%・50%・75%・100%）
+    [0.25, 0.5, 0.75, 1].forEach((level) => {
+      const pts = cats.map((_, i) => pt(i, R * level).join(",")).join(" ");
+      svg.appendChild(el("polygon", { points: pts, fill: "none", stroke: "#d1d5db", "stroke-width": 1 }));
+    });
+
+    // 軸と分野名
+    cats.forEach((c, i) => {
+      const [x, y] = pt(i, R);
+      svg.appendChild(el("line", { x1: cx, y1: cy, x2: x, y2: y, stroke: "#d1d5db", "stroke-width": 1 }));
+      const [lx, ly] = pt(i, R + 26);
+      const anchor = lx < cx - 6 ? "end" : lx > cx + 6 ? "start" : "middle";
+      const label = el("text", { x: lx, y: ly, "text-anchor": anchor, "font-size": 13, fill: "#1f2937" });
+      // 長い分野名は「・」で折り返す
+      c.split("・").forEach((part, k) => {
+        label.appendChild(el("tspan", { x: lx, dy: k === 0 ? 0 : 13 }, k === 0 ? part : "・" + part));
+      });
+      svg.appendChild(label);
+    });
+
+    // 正答率のデータ（未学習の分野は中心）
+    const rates = cats.map((c) => {
+      const st = stats[c];
+      return st && st.asked > 0 ? st.correct / st.asked : 0;
+    });
+    const dataPts = rates.map((r, i) => pt(i, R * r).join(",")).join(" ");
+    svg.appendChild(el("polygon", { points: dataPts, fill: "rgba(37,99,235,0.25)", stroke: "#2563eb", "stroke-width": 2 }));
+    rates.forEach((r, i) => {
+      const [x, y] = pt(i, R * r);
+      svg.appendChild(el("circle", { cx: x, cy: y, r: 3.5, fill: "#2563eb" }));
+    });
+
+    const box = $("#radar");
+    box.innerHTML = "";
+    box.appendChild(svg);
+
+    // 分野ごとの正答率を一覧で表示（チャートの数値の代わり）
+    const list = document.createElement("ul");
+    list.className = "stat-list";
+    cats.forEach((c) => {
+      const st = stats[c];
+      const li = document.createElement("li");
+      li.textContent = st && st.asked > 0
+        ? `${c}：${Math.round((st.correct / st.asked) * 100)}%（${st.correct} / ${st.asked} 問正解）`
+        : `${c}：未回答`;
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+
+    const learned = cats.filter((c) => stats[c] && stats[c].asked > 0).length;
+    $("#statsInfo").textContent = learned === 0
+      ? "まだ回答がありません。問題を解くと、分野ごとの正答率がここに表示されます。"
+      : `回答した分野：${learned} / ${n}（外側ほど正答率が高い）`;
   }
 
   function shuffle(arr) {
@@ -131,6 +219,13 @@
     }
     saveWrongIds();
 
+    // 分野ごとの成績を記録
+    const st = stats[q.category] || { asked: 0, correct: 0 };
+    st.asked++;
+    if (isCorrect) st.correct++;
+    stats[q.category] = st;
+    saveStats();
+
     const fb = $("#feedback");
     fb.classList.remove("hidden", "ok", "ng");
     fb.classList.add(isCorrect ? "ok" : "ng");
@@ -197,9 +292,11 @@
     });
 
     $("#reset").addEventListener("click", () => {
-      if (confirm("苦手問題の記録をすべて消去しますか？")) {
+      if (confirm("苦手問題と分野別の成績の記録をすべて消去しますか？")) {
         wrongIds = [];
+        stats = {};
         saveWrongIds();
+        saveStats();
         renderHomeInfo();
       }
     });
