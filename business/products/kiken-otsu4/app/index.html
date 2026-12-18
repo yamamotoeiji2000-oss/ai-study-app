@@ -94,6 +94,7 @@
         '<p class="muted">全' + QUESTIONS.length + '問を収録しています。</p>' +
         '<button class="btn primary" data-act="random">ランダムに10問</button>' +
         '<button class="btn" data-act="all">全問を順番に解く</button>' +
+        '<button class="btn" data-act="mock">模試形式（5択・組合せ問題）だけ解く（' + QUESTIONS.filter(function (q) { return q.exam === "mock"; }).length + "問）</button>" +
         '<button class="btn" data-act="wrong">間違えた問題だけ（' + wrong.length + '問）</button>' +
       '</div>' +
       '<div class="card">' +
@@ -127,7 +128,7 @@
         else if (idx === state.chosen) cls += " ng";
       }
       return '<button class="' + cls + '" data-act="answer" data-idx="' + idx + '"' + (state.answered ? " disabled" : "") + ">" +
-        esc(["ア", "イ", "ウ", "エ"][idx] || "") + "．" + esc(c) + "</button>";
+        esc(["ア", "イ", "ウ", "エ", "オ"][idx] || "") + "．" + esc(c) + "</button>";
     }).join("");
 
     var feedback = "";
@@ -144,7 +145,7 @@
         '<div class="meta"><span>' + esc(state.title) + "</span><span>" + (state.i + 1) + " / " + total + "</span></div>" +
         '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
         '<div class="muted">' + esc(q.category) + "</div>" +
-        '<p class="q">問' + q.id + "．" + esc(q.q) + "</p>" +
+        '<p class="q" style="white-space:pre-line">問' + q.id + "．" + esc(q.q) + "</p>" +
         choices +
         feedback +
       "</div>" +
@@ -212,6 +213,7 @@
     if (act === "home") home();
     else if (act === "random") start(pickRandom(10), "ランダム10問");
     else if (act === "all") start(QUESTIONS.slice(), "全問順番");
+    else if (act === "mock") start(QUESTIONS.filter(function (q) { return q.exam === "mock"; }), "模試形式");
     else if (act === "wrong") {
       var w = loadWrong();
       start(QUESTIONS.filter(function (q) { return w.indexOf(q.id) >= 0; }), "間違えた問題");

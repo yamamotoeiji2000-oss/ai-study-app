@@ -21,7 +21,7 @@ const questions = vm.runInContext(src + "\n;QUESTIONS", vm.createContext({}));
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-const LABELS = ["ア", "イ", "ウ", "エ"];
+const LABELS = ["ア", "イ", "ウ", "エ", "オ"];
 
 function build(list, { title, subtitle }) {
   const byCat = new Map();
@@ -36,7 +36,7 @@ function build(list, { title, subtitle }) {
     body += `<h2>${esc(cat)}</h2>\n`;
     for (const q of qs) {
       n += 1;
-      body += `<div class="q"><p class="qt"><span class="no">問${n}.</span> ${esc(q.q)}</p><ol class="ch">`;
+      body += `<div class="q"><p class="qt" style="white-space:pre-line"><span class="no">問${n}.</span> ${esc(q.q)}</p><ol class="ch">`;
       q.choices.forEach((c, i) => {
         body += `<li>${LABELS[i] || i + 1}. ${esc(c)}</li>`;
       });
