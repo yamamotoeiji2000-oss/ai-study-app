@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>メニュー原価計算ツール（無料）</title>
+<style>
+  body { font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; margin: 0; background: #f6f7f9; color: #1d1d1f; }
+  header { background: #1d4ed8; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  main { max-width: 860px; margin: 20px auto; padding: 0 16px; }
+  section { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; }
+  input[type=text], input[type=number] { padding: 7px 8px; border: 1px solid #ccd; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; }
+  .row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 40px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  button { padding: 8px 14px; border: none; border-radius: 6px; background: #1d4ed8; color: #fff; font-size: 14px; cursor: pointer; }
+  button.sub { background: #e5e7eb; color: #111; }
+  button.del { background: #fee2e2; color: #b91c1c; padding: 8px 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .warn { color: #b45309; }
+  .good { color: #15803d; }
+  .bad { color: #b91c1c; }
+  .note { font-size: 12px; color: #666; }
+  @media print { header, button, .row, .no-print { display: none !important; } section { box-shadow: none; } }
+</style>
+</head>
+<body>
+<header><h1>メニュー原価計算ツール（無料）</h1></header>
+<main>
+
+<section>
+  <h2>1. メニューを入力</h2>
+  <div class="grid2">
+    <div><label>メニュー名</label><input type="text" id="menuName" placeholder="例：鶏の唐揚げ定食"></div>
+    <div><label>販売価格（円）</label><input type="number" id="menuPrice" min="0" placeholder="例：900"></div>
+    <div><label>目標原価率（%）</label><input type="number" id="targetRate" min="1" max="99" value="30"></div>
+  </div>
+  <div class="grid2">
+    <div><label>月間の販売数（食）</label><input type="number" id="monthlySales" min="0" placeholder="例：120"></div>
+  </div>
+
+  <h2 style="margin-top:14px">2. 食材を入力</h2>
+  <div class="row" style="font-weight:600;font-size:12px;color:#555">
+    <div>食材名</div><div>仕入れ単価（円/単位）</div><div>使用量（単位）</div><div>歩留まり（%）</div><div></div>
+  </div>
+  <div id="ingredients"></div>
+  <p><button class="sub" id="addRow">食材を追加</button></p>
+  <p class="note">歩留まり：皮むき・廃棄などで使えない分を差し引いた割合。わからない場合は100のままで構いません。</p>
+
+  <p>
+    <button id="addMenu">この内容で一覧に追加</button>
+    <button class="sub" id="clearForm">入力をクリア</button>
+  </p>
+</section>
+
+<section>
+  <h2>3. メニュー一覧（この端末に保存されます）</h2>
+  <div id="summary"></div>
+  <p class="no-print"><button class="sub" onclick="window.print()">印刷</button></p>
+</section>
+
+</main>
+<script src="calc.js"></script>
+<script>
+const STORE_KEY = "menuCostItems_v1";
+const ingredientsEl = document.getElementById("ingredients");
+
+function ingredientRow(v = {}) {
+  const div = document.createElement("div");
+  div.className = "row";
+  div.innerHTML = `
+    <input type="text" class="n" placeholder="例：鶏もも肉" value="${v.name || ""}">
+    <input type="number" class="p" min="0" step="any" value="${v.unitPrice ?? ""}">
+    <input type="number" class="a" min="0" step="any" value="${v.amount ?? ""}">
+    <input type="number" class="y" min="1" max="100" step="any" value="${v.yieldRate ?? 100}">
+    <button class="del" title="削除">×</button>`;
+  div.querySelector(".del").onclick = () => div.remove();
+  ingredientsEl.appendChild(div);
+}
+
+function readIngredients() {
+  return [...ingredientsEl.querySelectorAll(".row")].map((r) => ({
+    name: r.querySelector(".n").value.trim(),
+    unitPrice: Number(r.querySelector(".p").value),
+    amount: Number(r.querySelector(".a").value),
+    yieldRate: Number(r.querySelector(".y").value) || 100,
+  })).filter((i) => i.name || i.unitPrice || i.amount);
+}
+
+function load() { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); }
+function save(items) { localStorage.setItem(STORE_KEY, JSON.stringify(items)); }
+
+function fmt(n) { return n == null || !isFinite(n) ? "-" : Math.round(n).toLocaleString("ja-JP"); }
+
+function render() {
+  const items = load();
+  const el = document.getElementById("summary");
+  if (!items.length) { el.innerHTML = `<p class="note">まだメニューがありません。上の入力欄から追加してください。</p>`; return; }
+  let rows = "";
+  let totalProfit = 0;
+  for (const [idx, m] of items.entries()) {
+    const cost = menuCost(m.ingredients);
+    const rate = costRate(cost, m.price);
+    const suggested = suggestPrice(cost, m.targetRate);
+    const profitUnit = unitGrossProfit(cost, m.price);
+    const profitMonth = monthlyGrossProfit(cost, m.price, m.monthlySales || 0);
+    totalProfit += profitMonth;
+    const cls = rate == null ? "" : rate <= m.targetRate ? "good" : rate <= m.targetRate + 10 ? "warn" : "bad";
+    rows += `<tr>
+      <td>${m.name}<br><span class="note">${m.ingredients.map(i => i.name || "（名称なし）").join("・")}</span></td>
+      <td>${fmt(cost)}円</td>
+      <td class="${cls}">${rate == null ? "-" : rate.toFixed(1) + "%"}</td>
+      <td>${fmt(m.price)}円</td>
+      <td>${fmt(suggested)}円<br><span class="note">目標${m.targetRate}%</span></td>
+      <td>${fmt(profitUnit)}円</td>
+      <td>${m.monthlySales ? fmt(profitMonth) + "円" : "-"}</td>
+      <td class="no-print"><button class="del" onclick="removeItem(${idx})">削除</button></td>
+    </tr>`;
+  }
+  el.innerHTML = `<table>
+    <tr><th>メニュー</th><th>原価</th><th>原価率</th><th>販売価格</th><th>目安の価格</th><th>1品の粗利</th><th>月間粗利</th><th class="no-print"></th></tr>
+    ${rows}
+  </table>
+  <p><b>月間粗利の合計：${fmt(totalProfit)}円</b></p>
+  <p class="note">原価率は色で示しています（緑：目標以内、橙：目標+10%以内、赤：それ以上）。</p>`;
+}
+
+function removeItem(idx) {
+  const items = load();
+  items.splice(idx, 1);
+  save(items);
+  render();
+}
+
+document.getElementById("addRow").onclick = () => ingredientRow();
+document.getElementById("clearForm").onclick = () => {
+  document.getElementById("menuName").value = "";
+  document.getElementById("menuPrice").value = "";
+  document.getElementById("monthlySales").value = "";
+  ingredientsEl.innerHTML = "";
+  ingredientRow();
+};
+document.getElementById("addMenu").onclick = () => {
+  const name = document.getElementById("menuName").value.trim();
+  const price = Number(document.getElementById("menuPrice").value);
+  const targetRate = Number(document.getElementById("targetRate").value);
+  const monthlySales = Number(document.getElementById("monthlySales").value) || 0;
+  const ingredients = readIngredients();
+  if (!name) return alert("メニュー名を入力してください。");
+  if (!(price > 0)) return alert("販売価格を入力してください。");
+  if (!(targetRate > 0 && targetRate < 100)) return alert("目標原価率は1〜99の数値で入力してください。");
+  if (!ingredients.length) return alert("食材を1つ以上入力してください。");
+  if (ingredients.some((i) => !(i.unitPrice >= 0) || !(i.amount >= 0))) return alert("食材の単価と使用量は数値で入力してください。");
+  try {
+    const items = load();
+    items.push({ name, price, targetRate, monthlySales, ingredients });
+    save(items);
+    document.getElementById("clearForm").click();
+    render();
+  } catch (e) { alert(e.message); }
+};
+
+ingredientRow();
+render();
+</script>
+</body>
+</html>
