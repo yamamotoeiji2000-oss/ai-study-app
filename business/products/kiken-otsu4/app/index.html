@@ -23,6 +23,7 @@
   .muted { color:var(--sub); font-size:13px; }
   .meta { display:flex; justify-content:space-between; color:var(--sub); font-size:13px; margin-bottom:8px; }
   .q { font-size:17px; font-weight:600; margin:6px 0 10px; }
+  .expl-toggle summary { cursor:pointer; font-weight:bold; margin:6px 0; }
   .ref { margin-top:8px; padding-top:8px; border-top:1px dashed #d9a400; font-size:14px; }
   .explain { background:#fff8e1; border-left:4px solid #f0b400; padding:10px 12px; border-radius:6px; margin-top:12px; font-size:15px; }
   .bar { height:6px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:10px; }
@@ -113,7 +114,8 @@
     var m = String(text).match(/（((?:消防法|危険物の規制に関する政令|危険物の規制に関する規則|政令|規則)[^（）]*)）\s*$/);
     if (!m) return esc(text);
     var body = String(text).slice(0, m.index).trim();
-    return esc(body) + "<div class=\"ref\"><strong>📖 根拠</strong>　" + esc(m[1]) + "</div>";
+    var law = /^消防法/.test(m[1]) ? ' <a href="https://laws.e-gov.go.jp/law/323AC1000000186" target="_blank" rel="noopener">[条文を見る]</a>' : "";
+    return esc(body) + "<div class=\"ref\"><strong>📖 根拠</strong>　" + esc(m[1]) + law + "</div>";
   }
 
   function start(list, title) {
@@ -142,9 +144,15 @@
     var feedback = "";
     if (state.answered) {
       var ok = state.chosen === q.answer;
+      var head = ok
+        ? "<strong>✅ 正解です。</strong>"
+        : "<strong>❌ 不正解です。</strong>あなたの回答は「" + esc(q.choices[state.chosen]) + "」。正解は「" + esc(q.choices[q.answer]) + "」です。";
       feedback =
-        '<div class="explain"><strong>' + (ok ? "正解です。" : "不正解です。正解は「" + esc(q.choices[q.answer]) + "」です。") + "</strong><br>" +
-        splitRef(q.explain) + "</div>" +
+        '<div class="explain">' + head +
+        (ok
+          ? '<details class="expl-toggle"><summary>解説を見る</summary><div>' + splitRef(q.explain) + "</div></details>"
+          : '<details class="expl-toggle" open><summary>解説</summary><div>' + splitRef(q.explain) + "</div></details>") +
+        "</div>" +
         '<button class="btn primary" data-act="next" style="margin-top:12px">' + (state.i + 1 < total ? "次の問題へ" : "結果を見る") + "</button>";
     }
 
