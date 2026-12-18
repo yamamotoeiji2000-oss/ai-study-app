@@ -38,15 +38,21 @@
     </div>
     <p class="meta" id="wrongInfo"></p>
     <div class="row">
+      <button id="openStats" class="secondary">分野別の成績を見る</button>
+    </div>
+    <div class="row">
       <button id="reset" class="secondary">苦手記録をリセット</button>
     </div>
   </section>
 
-  <!-- 分野別の正答率（レーダーチャート） -->
-  <section id="stats" class="card">
-    <h2>分野別の正答率</h2>
+  <!-- 分野別の成績（レーダーチャート）画面 -->
+  <section id="statsScreen" class="card hidden">
+    <h2>分野別の成績</h2>
     <div id="radar"></div>
     <p class="meta" id="statsInfo"></p>
+    <div class="row">
+      <button id="statsBack">ホームへ戻る</button>
+    </div>
   </section>
 
   <!-- クイズ画面 -->
@@ -72,6 +78,9 @@
     <div class="row">
       <button id="retry">ホームへ戻る</button>
       <button id="retryWrong" class="secondary">間違えた問題をもう一度</button>
+    </div>
+    <div class="row">
+      <button id="resultStats" class="secondary">分野別の成績を見る</button>
     </div>
   </section>
 

@@ -39,7 +39,7 @@
 
   // ---------- 画面切り替え ----------
   function show(screenId) {
-    ["home", "quiz", "result"].forEach((id) => {
+    ["home", "quiz", "result", "statsScreen"].forEach((id) => {
       $("#" + id).classList.toggle("hidden", id !== screenId);
     });
     window.scrollTo(0, 0);
@@ -71,6 +71,11 @@
         ? `苦手問題：${valid.length}問`
         : "苦手問題はまだありません。";
     $("#review").disabled = valid.length === 0;
+  }
+
+  // 成績画面を開く（チャートはこの画面が表示されてから描く）
+  function openStats() {
+    show("statsScreen");
     drawRadar();
   }
 
@@ -319,6 +324,13 @@
       startQuiz(missed.slice());
     });
   }
+
+  $("#openStats").addEventListener("click", openStats);
+  $("#resultStats").addEventListener("click", openStats);
+  $("#statsBack").addEventListener("click", () => {
+    show("home");
+    renderHomeInfo();
+  });
 
   initHome();
   bindEvents();
