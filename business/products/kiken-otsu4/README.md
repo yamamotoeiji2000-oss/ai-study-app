@@ -5,11 +5,11 @@
 - 既存の無料アプリ（618問）に対しては、問題数が足りない。**500問以上・数値の公的確認を終えるまで販売しない。**
 
 ## 現状
-- 682問（80問＋基礎編263問＋模試339問。検証の内容は VERIFICATION.md を参照）。
+- 698問（80問＋基礎編270問＋模試349問。検証の内容は VERIFICATION.md を参照）。
 - 印刷用HTML：`out/`
 - 公開用の一問一答画面：`app/index.html`
-- 取り込み見送りの基礎問題：`pending-basic-excluded.txt`（7問）
-- 取り込み見送りの模試問題：`pending-mock-excluded.txt`（11問）
+- 取り込み見送りの基礎問題：`pending-basic-excluded.txt`（1問）
+- 取り込み見送りの模試問題：`pending-mock-excluded.txt`（1問）
 - アプリの「模試形式」は5択・組合せ問題（id 344以降、`exam: "mock"`）だけを解けます。
 
 ## 販売前の必須作業
