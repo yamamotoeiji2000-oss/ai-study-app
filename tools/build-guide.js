@@ -1,7 +1,9 @@
 // 問題データ（questions.js）から印刷用の問題集HTMLを生成する。
-// 使い方: node tools/build-guide.js
-// 出力: business/out/study-guide-full.html（全問版）
-//       business/out/study-guide-free-sample.html（無料試し読み版：先頭5問）
+// 使い方:
+//   node tools/build-guide.js                      … AI資格版（既定）
+//   node tools/build-guide.js <データ.js> <出力先> <商品名>
+// 出力: <出力先>/study-guide-full.html（全問版）
+//       <出力先>/study-guide-free-sample.html（無料試し読み版：先頭5問）
 // ブラウザで開いて「印刷 → PDFに保存」すればPDFになります。
 
 const fs = require("fs");
@@ -9,7 +11,11 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
-const src = fs.readFileSync(path.join(root, "questions.js"), "utf8");
+const args = process.argv.slice(2);
+const dataFile = args[0] ? path.resolve(args[0]) : path.join(root, "questions.js");
+const outDirArg = args[1] ? path.resolve(args[1]) : path.join(root, "business", "out");
+const productName = args[2] || "AI資格 一問一答";
+const src = fs.readFileSync(dataFile, "utf8");
 const questions = vm.runInContext(src + "\n;QUESTIONS", vm.createContext({}));
 
 const esc = (s) =>
@@ -80,14 +86,14 @@ ${answers}
 `;
 }
 
-const outDir = path.join(root, "business", "out");
+const outDir = outDirArg;
 fs.mkdirSync(outDir, { recursive: true });
 
 fs.writeFileSync(
   path.join(outDir, "study-guide-full.html"),
   build(questions, {
-    title: "AI資格 一問一答 完全版",
-    subtitle: `全${questions.length}問・解説付き（AIの基礎〜データ・倫理）`,
+    title: `${productName} 完全版`,
+    subtitle: `全${questions.length}問・解説付き`,
   })
 );
 
@@ -95,9 +101,9 @@ const sample = questions.slice(0, 5);
 fs.writeFileSync(
   path.join(outDir, "study-guide-free-sample.html"),
   build(sample, {
-    title: "AI資格 一問一答 無料試し読み",
+    title: `${productName} 無料試し読み`,
     subtitle: `全${questions.length}問中の5問。完全版は商品ページからどうぞ。`,
   })
 );
 
-console.log(`questions: ${questions.length}, full + sample written to business/out/`);
+console.log(`questions: ${questions.length}, full + sample written to ${outDir}`);
